@@ -24,7 +24,7 @@ const DOCS = {
   projects: { file: 'projects.pdf', label: 'Personal projects' },
   skills: { file: 'skills.pdf', label: 'Languages, tools and tech stack, and where I used each' },
   dashboard: { file: 'dashboard.pdf', label: 'Engineering dashboard — numbers at a glance' },
-  cv: { file: 'cv.pdf', label: 'CV (long form, four pages)' },
+  cv: { file: 'cv.pdf', label: 'CV (long form, five pages)' },
   resume: { file: 'resume.pdf', label: 'Résumé (one page)' },
 } as const;
 
