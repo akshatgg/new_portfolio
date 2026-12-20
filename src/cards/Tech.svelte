@@ -3,34 +3,59 @@
 
 	const techs = [
 		{
-			name: 'Frontend',
-			icon: 'mdi:monitor-dashboard',
-			about: 'Pixel-precise interfaces that load fast.',
-			tech: ['React', 'Next.js', 'TypeScript', 'TailwindCSS', 'Material UI', 'RxJS']
+			name: 'Languages',
+			icon: 'mdi:code-tags',
+			about: 'Python and TypeScript daily; Go, Dart and C/C++ familiar.',
+			tech: ['Python', 'TypeScript', 'JavaScript', 'Kotlin', 'Java', 'SQL', 'Go', 'Dart', 'C/C++']
 		},
 		{
-			name: 'Backend & Systems',
+			name: 'Frontend & Desktop',
+			icon: 'mdi:monitor-dashboard',
+			about: 'Pixel-precise interfaces that load fast.',
+			tech: ['React 19', 'Next.js 15/16', 'Redux', 'Zustand', 'TanStack Query', 'TailwindCSS', 'Radix / shadcn', 'Material UI', 'RxJS', 'Three.js', 'WebGL', 'TipTap', 'Angular', 'Vite', 'Electron', 'Blender']
+		},
+		{
+			name: 'Backend & APIs',
 			icon: 'mdi:server-network',
 			about: 'APIs and async pipelines built to fail gracefully.',
-			tech: ['FastAPI', 'Node.js', 'Express', 'Python', 'Java', 'PostgreSQL', 'MongoDB', 'Prisma', 'Redis', 'ClickHouse']
+			tech: ['FastAPI', 'SQLAlchemy 2.0', 'Alembic', 'Pydantic', 'Node.js', 'Express', 'Prisma', 'REST', 'WebSocket', 'SSE', 'OAuth 2.0 (PKCE)', 'JWT', 'Stripe', 'Razorpay', 'Twilio', 'Postman', 'Swagger']
+		},
+		{
+			name: 'Databases',
+			icon: 'mdi:database-outline',
+			about: 'Schemas and indexes that stay fast as the data grows.',
+			tech: ['PostgreSQL', 'Cloud SQL', 'MongoDB', 'ClickHouse', 'Redis', 'Firebase / Firestore', 'pgAdmin4']
+		},
+		{
+			name: 'AI / LLM',
+			icon: 'mdi:brain',
+			about: 'Agents that call real tools, with guardrails and evals.',
+			tech: ['LangGraph', 'LangChain', 'Tool-calling agents', 'RAG', 'OpenAI', 'Gemini', 'Amazon Bedrock', 'tree-sitter', 'Whisper', 'ONNX Runtime', 'LaMa', 'Hunyuan3D', 'Playwright']
+		},
+		{
+			name: 'Mobile & Devices',
+			icon: 'mdi:cellphone-link',
+			about: 'Apps that run 24/7 on hardware nobody is watching.',
+			tech: ['Kotlin Android', 'ExoPlayer', 'WorkManager', 'Device Owner', 'AOSP (no Play Services)', 'Compose Multiplatform', 'Android Studio']
 		},
 		{
 			name: 'Observability',
 			icon: 'mdi:radar',
 			about: 'Knowing where the bytes hurt before users do.',
-			tech: ['Prometheus', 'Grafana', 'Datadog', 'New Relic', 'OpenTelemetry', 'AWS CloudWatch', 'Loki', 'Tempo', 'Signoz']
+			tech: ['Prometheus', 'Grafana', 'Datadog', 'New Relic', 'OpenTelemetry', 'AWS CloudWatch', 'Azure Monitor', 'Sentry', 'Loki', 'Tempo', 'Mimir', 'SigNoz', 'RED & USE']
 		},
 		{
-			name: 'DevOps & Cloud',
+			name: 'Cloud, DevOps & Security',
 			icon: 'mdi:cloud-outline',
 			about: 'Reliable deploys, lean pipelines, sane infra.',
-			tech: ['Docker', 'Kubernetes', 'AWS', 'GCP', 'Git', 'GitHub Apps', 'CI/CD', 'OAuth 2.0', 'JWT', 'WebSocket']
+			tech: ['GCP', 'Cloud Run', 'Workload Identity Federation', 'AWS', 'ECS / EKS', 'Docker', 'Docker Compose', 'Kubernetes', 'Caddy', 'GitHub Actions', 'Tailscale / Headscale', 'Vercel', 'Git', 'GitHub Apps', 'SOC 2 tooling', 'Cloudflare Turnstile']
 		}
 	];
 
 	const marquee = [
-		'FastAPI', 'ClickHouse', 'Redis', 'PostgreSQL', 'Prometheus', 'Grafana',
-		'OpenTelemetry', 'Datadog', 'New Relic', 'AWS', 'Docker', 'Kubernetes', 'Next.js',
+		'FastAPI', 'Kotlin', 'LangGraph', 'ClickHouse', 'Redis', 'PostgreSQL', 'Prometheus', 'Grafana',
+		'OpenTelemetry', 'Datadog', 'New Relic', 'GCP', 'AWS', 'Docker', 'Kubernetes', 'Next.js',
+		'Electron', 'Three.js', 'OpenAI', 'Gemini', 'Playwright',
 		'Python', 'Java', 'TypeScript', 'Node.js', 'MongoDB', 'React'
 	];
 </script>

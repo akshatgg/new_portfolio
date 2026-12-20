@@ -6,10 +6,12 @@
 		{ icon: 'mdi:school-outline', label: 'Education', value: 'B.Tech CSE (AI) — KIET, AKTU' },
 		{ icon: 'mdi:map-marker-outline', label: 'Based in', value: 'India · Open to Remote' },
 		{ icon: 'mdi:translate', label: 'Languages', value: 'English · Hindi' },
-		{ icon: 'mdi:lightning-bolt-outline', label: 'Currently', value: 'Software Eng @ Mark AI' }
+		{ icon: 'mdi:lightning-bolt-outline', label: 'Currently', value: 'Software Eng @ Mark AI · Mercor' }
 	];
 
 	const wins = [
+		{ stat: '12', label: "Repos I own end to end as Mark AI's sole engineer" },
+		{ stat: '244', label: 'PRs authored at VibeMonitor on AI observability' },
 		{ stat: '20%', label: 'Faster CI/CD builds via smart caching & artifact reuse' },
 		{ stat: '60%', label: 'Faster query response after redesigning DB layer' },
 		{ stat: '70%', label: 'Lower latency from B-tree indexing on a 2k-user platform' },
@@ -28,10 +30,10 @@
 		<div class="lg:col-span-3 flex flex-col gap-5" use:reveal={{ delay: 100 }}>
 			<div class="surface rounded-xl p-6 md:p-8 leading-relaxed text-soft">
 				<p class="text-base md:text-lg">
-					I'm a <span class="text-white font-medium">Software Engineer</span> who likes systems that don't fall over. Most of my day is spent on high-volume <span class="text-white">log ingestion pipelines streaming into ClickHouse</span> — designing schemas, tuning MergeTree partitioning, and squeezing every bit of throughput out of columnar storage.
+					I'm a <span class="text-white font-medium">Software Engineer</span> who likes systems that don't fall over. Right now I'm the sole engineer on <a href="https://mark-ai.tech/" target="_blank" rel="noopener" class="accent underline-offset-4 hover:underline">Mark AI</a>'s AI-native DOOH ad platform — a <span class="text-white">FastAPI + PostgreSQL backend</span>, a <span class="text-white">Kotlin player running 24/7 on physical screens</span>, the CMS, an LLM booking co-pilot, and the GCP infra under all of it.
 				</p>
 				<p class="text-base md:text-lg mt-4">
-					Outside the day job at <a href="https://mark-ai.tech/" target="_blank" rel="noopener" class="accent underline-offset-4 hover:underline">Mark AI</a>, I've co-founded an edtech startup, freelanced full-stack apps for ride-booking and ad-tech, and built a 3D solar-system simulator just because it sounded fun.
+					Alongside that I build expert coding tasks that train AI agents at <a href="https://mercor.com/" target="_blank" rel="noopener" class="accent underline-offset-4 hover:underline">Mercor</a>, run <a href="https://orbit.akshatgg.in" target="_blank" rel="noopener" class="accent underline-offset-4 hover:underline">ORBIT</a>, an event-discovery platform I founded, and rebuilt ESG Ratings' platform as a freelancer. Before that I spent a year on AI observability at VibeMonitor, co-founded an edtech startup, and built a 3D solar-system simulator just because it sounded fun.
 				</p>
 				<p class="text-base md:text-lg mt-4 text-muted">
 					Bias toward action. Paranoid about latency. Allergic to flaky tests.
@@ -67,7 +69,7 @@
 			<div class="surface rounded-xl p-6">
 				<p class="font-mono text-xs uppercase tracking-widest text-muted">// currently building</p>
 				<p class="mt-2 text-soft text-sm md:text-base">
-					High-volume log ingestion into <span class="text-white">ClickHouse</span> and the observability layer on top — making columnar storage, compression and MergeTree engines work for engineers, not against them.
+					Mark AI's DOOH platform at work — and on my own, <a href="https://buddywrites.vercel.app" target="_blank" rel="noopener" class="text-white underline-offset-4 hover:underline">Buddy</a>, a 3D AI assistant that floats over every app, and <a href="https://orbit.akshatgg.in" target="_blank" rel="noopener" class="text-white underline-offset-4 hover:underline">ORBIT</a>, an event platform launching with university students.
 				</p>
 				<a href="/Akshat.pdf" target="_blank" class="mt-5 inline-flex w-full items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-green-400 text-black font-medium hover:bg-green-300 transition">
 					<Icon icon="mdi:download-outline" class="text-lg" />

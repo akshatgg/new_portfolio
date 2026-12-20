@@ -12,14 +12,47 @@
 			website: 'https://mark-ai.tech/',
 			logo: 'mdi:billboard',
 			highlights: [
-				'Building an AI-native DOOH advertising platform — leveraging ML-based recommendation models to suggest related and competitor screens to advertisers, improving campaign targeting and screen discovery across 1 Lakh+ digital displays.',
-				'Built an AI booking agent that converts natural-language requests into executable booking scripts, letting advertisers book screens through conversational input instead of manual workflows.',
-				'Own the CMS portal and its connected main site end to end — operators and advertisers manage screen inventory, content, campaign scheduling and payments from a single platform.',
-				'Built a native Android signage-player APK in Kotlin that self-registers to the in-house CMS and streams scheduled content to DOOH displays over a persistent WebSocket connection to the FastAPI backend for real-time playback and remote control.',
-				'Designed an interactive 3D website with Three.js/WebGL using Blender-crafted assets, plus AR previews via MindAR and 3D human models so clients can visualize ads in real-world environments before campaign deployment.',
-				'Deployed the platform on Google Cloud Platform behind a load balancer distributing traffic across instances for reliable, scalable production serving.'
+				'Sole engineer and tech lead on an AI-native DOOH advertising platform — 12 repositories and 319 PRs (313 merged) across the backend, two Android apps, the web and phone CMS, the advertiser platform, the AI tools and the infrastructure.',
+				'Built the signage backend from the first commit — a domain-driven FastAPI + PostgreSQL service with 27 modules and 84 Alembic migrations — and replaced the WebSocket with a stateless register / heartbeat / schedule / proof contract, so a CMS edit reaches a screen within one heartbeat and the fleet scales horizontally.',
+				'Built the Kotlin Android player that runs fullscreen 24/7 on AOSP boxes with no Google Play Services (zero-touch enrolment, cached playback after a reboot, 165 unit tests), plus an Updater that joins our Headscale network, installs silently as Device Owner and rolls back unhealthy builds automatically.',
+				"Made proof-of-play — the billing trail — provable: plays attributed by booking, screenshots fired on the ad's render callback with a GPS overlay, and a trusted server clock so an offline screen can't bill wrongly.",
+				'Shipped an LLM booking co-pilot that books campaigns from plain English over web, WhatsApp and Gmail — tool calling, a draft-and-confirm loop and two guardrail layers, evaluated with an actor/verifier agent harness.',
+				'Built the operator CMS on web (Next.js) and phone (Compose Multiplatform), the advertiser platform with a Three.js 3D city hero and a partner API, Creative Fit (Gemini + LaMa ad refitting, later spun out as Mark AI Studio), self-hosted Hunyuan3D on a Cloud Run L4 GPU and a MindAR AR showroom.',
+				'Run it all on GCP — Cloud Run in front of Cloud SQL, signed GCS URLs, and Workload Identity Federation instead of service-account keys.'
 			],
-			tech: ['FastAPI', 'Python', 'Kotlin', 'React', 'Three.js', 'Blender', 'Hunyuan 3D', 'MindAR', 'WebSocket', 'GCP']
+			tech: ['FastAPI', 'PostgreSQL', 'Kotlin', 'Compose Multiplatform', 'Next.js', 'Three.js', 'LLM Agents', 'Gemini', 'Headscale', 'GCP']
+		},
+		{
+			company: 'Mercor',
+			role: 'Software Engineer · Contract',
+			period: 'Nov 2026 — Present',
+			location: 'Remote · India',
+			website: 'https://mercor.com/',
+			logo: 'mdi:robot-outline',
+			highlights: [
+				'Plan, build, record and narrate expert software-engineering tasks on real brownfield codebases (Electron, Node.js) in JetBrains IDEs — explaining what changes, where and why at each step, so the recordings train and evaluate AI coding agents on professional workflows.',
+				'Write task proposals that pass AI and human idea review: a real client problem, a constraint that rules out the easy fix, and competing options measured on camera rather than a small patch.',
+				"Cut an Electron desktop app's table-to-image rendering from 114–150 ms to 73 ms per paste — built a timing harness, compared three warm-up strategies, and shipped the one that idles at 1 MB instead of 80 MB.",
+				"Prove each change inside the IDE with the debugger, the 105-test unit suite and the app's self-test, and package start/finish code snapshots, the benchmark harness and task metadata as deliverables with all personal details removed.",
+				"Moved into reviewer training in Dec 2026 — auditing other writers' submissions against the project's quality checklist (recording standards, narration, PII and copyright) and writing timestamped, actionable feedback."
+			],
+			tech: ['Electron', 'Node.js', 'JavaScript', 'JetBrains IDEs', 'Debugger', 'Benchmarking', 'macOS']
+		},
+		{
+			company: 'ORBIT',
+			role: 'Founder',
+			period: 'Oct 2026 — Present',
+			location: 'Remote',
+			website: 'https://orbit.akshatgg.in',
+			logo: 'mdi:orbit',
+			highlights: [
+				'Founded and built ORBIT, a two-sided event platform in the spirit of Luma and Eventbrite — attendees discover and register, organisers publish and run events, admins keep it trustworthy — launching with Imperial College Business School MSc students as an installable PWA on iPhone and Android.',
+				'Built the API in FastAPI and PostgreSQL with async SQLAlchemy and Alembic — 30 tables, 41 Postgres functions and 13 triggers — with registrations, capacity, waitlists, approvals and check-ins running through audited SQL functions.',
+				"Migrated the platform off Supabase onto the new API: replaced row-level security with API-side authorization guards, verified the ported schema with zero differences, and moved 3,800+ events and users' Google sign-ins across.",
+				'Built the organiser studio — a 5-step event editor, paid tickets through Stripe Connect, application forms with approve/decline, guest lists and phone-camera QR check-in — plus importers for iCal, Luma, Meetup, Eventbrite and Fatsoma with nightly refresh and duplicate detection.',
+				'Added communities, chat and an in-app inbox with Web Push and email reminders; deployed the API on a GCP VM with Cloud Build, Docker Compose and Caddy, and the app on Vercel.'
+			],
+			tech: ['FastAPI', 'PostgreSQL', 'SQLAlchemy', 'Alembic', 'Stripe Connect', 'Web Push', 'PWA', 'GCP', 'Docker', 'Vercel']
 		},
 		{
 			company: 'ESG Ratings',
@@ -31,43 +64,31 @@
 			highlights: [
 				'Revamped the whole platform end to end and moved the entire backend from legacy PHP to Python — one FastAPI service on MongoDB — while rebuilding the public site, both calculators and the superadmin dashboard in Next.js 16, React 19, TypeScript and Tailwind CSS v4.',
 				'Built multiple AI agents, one for every scenario — a page classifier, a KPI evidence-scoring engine, report narrative and rating-driver writers, plus separate BFSI category, keyword and qualitative agents — fanned out concurrently across report pages with SHA-256 caching so repeat runs cost nothing.',
-				'Defined the KPI framework and wrote (and fixed) the scoring formula: every KPI scored 0–100 on its evidence, best evidence wins, evidence-type and sector-materiality weighting, 35/30/35 E/S/G pillar weights, then transition and controversy adjustments and rating safeguards down to a final grade.',
-				'Built both public calculators — ESG and BFSI, the latter with loan-type weightings and a lending recommendation — that read PDF/DOCX sustainability reports and return a graded, per-KPI breakdown.',
-				'Designed the whole UI and built the editable rating report: a client-branded .docx ESG Rating Summary generated from the stored scores with AI-written narrative, plus in-browser PDF export.',
+				'Ported both scoring pipelines with exact parity to the old PHP system — down to its rounding and casting — locked with tests, and migrated the MySQL data into MongoDB.',
+				"Implemented and corrected the scoring engine on the client's methodology: every KPI scored 0–100 on its evidence, best evidence wins, evidence-type and sector-materiality weighting, 35/30/35 E/S/G pillar weights, then transition and controversy adjustments and rating safeguards down to a final grade.",
+				'Built both public calculators — ESG and BFSI, the latter with loan-type weightings and a lending recommendation — that read PDF/DOCX sustainability reports (cached Tesseract OCR for scanned files) as background jobs, with every claim citing its page number.',
+				'Designed the whole UI and built editable reports — analysts change scores and weights in place and the server recomputes — plus a client-branded .docx ESG Rating Summary with AI-written narrative, PDF export, and an admin with a TipTap blog and Chart.js score charts.',
 				'Deployed on AWS Lightsail with Docker Compose and Caddy auto-TLS, MongoDB Atlas over IAM auth and secrets in SSM Parameter Store, with the scoring model switchable between OpenAI and Amazon Bedrock from the dashboard.'
 			],
 			tech: ['FastAPI', 'Python', 'Next.js', 'React', 'TypeScript', 'MongoDB', 'OpenAI', 'Amazon Bedrock', 'AWS', 'Docker']
 		},
 		{
-			company: 'Beryl',
+			company: 'VibeMonitor',
 			role: 'Software Engineer · Full Time',
 			period: 'Sep 2025 — Jun 2026',
 			location: 'Remote · India',
-			website: 'https://beryl.so',
+			website: 'https://vibemonitor.ai',
 			logo: 'mdi:radar',
 			highlights: [
-				'Built Beryl, an AI-driven end-to-end test-automation product that crawls a target app from a single URL — including authenticated pages — generates natural-language test cases, converts them into Playwright scripts, and runs them headless to report pass/fail and a site-reliability score.',
-				"Owned Beryl's post-signup execution layer — scaling Playwright runs across a worker pool with self-healing selectors to eliminate flaky tests, plus building its Next.js frontend.",
-				'Built a high-throughput log ingestion platform with custom SDKs in Java, Python and JavaScript that async-batch high-volume logs into ClickHouse, tuned around its columnar engine, compression and binary format.',
-				'Stood up a centralized observability platform unifying AWS CloudWatch, New Relic APM, Datadog, Grafana and Prometheus across 15+ microservices — correlating logs, metrics and traces with RBAC and custom alerting (RED & USE methodologies).',
-				'Built an automated Root Cause Analysis engine on LangGraph that traces incidents through repository commit history — cutting incident investigation time by 65%.',
-				'Ran container orchestration on Kubernetes (Amazon EKS) and improved CI/CD with build caching & artifact reuse — cutting build time 20% across 10+ pipelines.'
+				'Authored 244 PRs (215 merged) across the FastAPI backend and Next.js app of an AI observability platform — 35+ backend domain modules built router → service → schema → model on async SQLAlchemy 2.0 and Alembic.',
+				'Built Beryl, an AI end-to-end test-automation product that crawls an app from a single URL — including pages behind login — writes test cases in natural language, converts them into Playwright scripts and runs them headless to report pass/fail and a site-reliability score.',
+				"Owned Beryl's execution layer: a streaming crawl → generate → script → run pipeline over Redis pub/sub, a parallel worker pool, self-healing auto-retry that regenerates failing steps, and per-step screenshots with visual root cause.",
+				'Built an agentic RCA engine on LangGraph that wraps CloudWatch, New Relic, Datadog and Azure as tools and traces incidents through telemetry and source code (tree-sitter), reaching ~90% accuracy on the first HolmesGPT benchmark cases.',
+				'Built credential-verified integrations for AWS CloudWatch, New Relic, Datadog, Azure Monitor, GCP and Kubernetes across 15+ microservices, and high-throughput log ingestion into ClickHouse with SDKs in Python, Java and JavaScript.',
+				'Shipped auth (Google and GitHub OAuth with PKCE, refresh-token rotation, Google One-Tap) and full Stripe billing — plans, service limits, per-key rate limits and weekly AI-usage limits.',
+				'Cut build times ~20% across 10+ pipelines with multi-stage GitHub Actions and caching, deployed to ECS and EKS, and led the Redux → Zustand + TanStack Query migration.'
 			],
-			tech: ['Playwright', 'ClickHouse', 'FastAPI', 'LangGraph', 'Kubernetes', 'Prometheus', 'Grafana', 'AWS', 'Next.js']
-		},
-		{
-			company: 'iTax Easy',
-			role: 'Full Stack & Server Developer · Internship',
-			period: 'Feb 2025 — Sep 2025',
-			location: 'Hybrid',
-			website: 'https://itaxeasy.com',
-			logo: 'mdi:file-document-edit-outline',
-			highlights: [
-				'Built high-performance web & Android apps on PostgreSQL + Next.js + Prisma — cut load times 45% and lifted user retention 30%.',
-				'Re-architected the database layer, accelerating query response by 60% and dropping server cost by 30%.',
-				'Tuned hPanel deployments and refactored hot code paths across the tax-filing workflow.'
-			],
-			tech: ['Next.js', 'PostgreSQL', 'Prisma', 'Android Studio', 'hPanel', 'Node.js']
+			tech: ['FastAPI', 'Next.js', 'LangGraph', 'Playwright', 'ClickHouse', 'Redis', 'Stripe', 'Prometheus', 'AWS', 'Kubernetes']
 		},
 		{
 			company: 'Sakhi Women',
@@ -77,11 +98,12 @@
 			website: 'https://www.sakhiwomen.in/',
 			logo: 'mdi:car-multiple',
 			highlights: [
-				'Built a ride-booking platform with RBAC, OTP-based passwordless auth and time-based dynamic pricing (1.5× night multiplier).',
-				'Optimized for 1500–2000 concurrent users — B-tree indexing dropped query latency by 70%.',
-				'Wired Twilio WhatsApp API for OTP, driver alerts and assignments + cron-based recurring scheduling.'
+				'Built a women-only ride-booking platform end to end with Next.js, Express and MongoDB — role-based user and admin dashboards and the full ride lifecycle: accept/decline, driver assignment and live status.',
+				'Wired the Twilio WhatsApp API for OTP login and templated booking, assignment and driver-accepted alerts, plus cron-based recurring scheduling for subscription rides.',
+				'Designed MongoDB indexes that cut query latency ~70% under 1,500–2,000 concurrent users.',
+				'Built the pricing engine — per-km fares for one-way, return and round trips, subscriptions, 1.5× night pricing, coupons and a payment gateway.'
 			],
-			tech: ['Node.js', 'Express', 'MongoDB', 'Twilio', 'Redis', 'JWT']
+			tech: ['Next.js', 'Node.js', 'Express', 'MongoDB', 'Twilio', 'Redis', 'JWT']
 		},
 		{
 			company: 'Mark AI',
@@ -91,11 +113,27 @@
 			website: 'https://mark-ai.tech/',
 			logo: 'mdi:billboard',
 			highlights: [
-				'Created an ad-booking platform with FastAPI integrating Screenox REST API for real-time inventory across 100+ digital displays.',
-				'Configured a round-robin load balancer fronting multiple FastAPI instances with connection pooling & async handling.',
-				'Integrated payment gateway and campaign-scheduling flows.'
+				'Built an ad-booking platform for digital displays end to end — Next.js frontend, FastAPI backend and MongoDB — with role-based admin and user dashboards.',
+				'Integrated a Xibo-based signage CMS (ScreenOx) and its REST API for real-time inventory across 100+ displays — screen sync, layout and schedule mapping, and proof-of-play stats.',
+				'Integrated Razorpay with coupons and discounts; added server-side search and pagination, tiered pricing, campaign recurrence and Google OAuth sign-up.',
+				'Configured a round-robin load balancer across multiple FastAPI instances with connection pooling and async handling; later moved the deployment to Cloud Run.'
 			],
-			tech: ['FastAPI', 'Python', 'PostgreSQL', 'NGINX', 'REST']
+			tech: ['FastAPI', 'Python', 'Next.js', 'MongoDB', 'Razorpay', 'NGINX', 'Cloud Run']
+		},
+		{
+			company: 'iTax Easy',
+			role: 'Full Stack & Server Developer · Internship',
+			period: 'Feb 2025 — Sep 2025',
+			location: 'Hybrid',
+			website: 'https://itaxeasy.com',
+			logo: 'mdi:file-document-edit-outline',
+			highlights: [
+				'Built web & Android apps for a GST/ITR filing platform on PostgreSQL + Next.js + Prisma, integrating the Sandbox API for filing — cut load times 45% and lifted user retention 30%.',
+				'Re-architected the database layer, accelerating query response by 60% and dropping server cost by 30%.',
+				'Designed role-based dashboards for super-admin, admin and user roles, owning access control across all three.',
+				'Owned hosting and deployment on hPanel, including a load balancer for production traffic, and built an eLibrary module that aggregates public government-portal records.'
+			],
+			tech: ['Next.js', 'PostgreSQL', 'Prisma', 'Android Studio', 'hPanel', 'Node.js']
 		},
 		{
 			company: 'PrepSaarthi',
@@ -105,11 +143,11 @@
 			website: 'https://prepsaarthi.com',
 			logo: 'mdi:rocket-launch-outline',
 			highlights: [
-				'Founded a mentor-driven edtech startup focused on career guidance and student upskilling for IIT-JEE aspirants.',
-				'Shipped 5+ features with React.js + MongoDB and integrated secure RESTful APIs with OAuth 2.0 — engagement up 40%.',
-				'Owned product, hiring and the end-to-end technical roadmap.'
+				'Co-founded a mentor-driven edtech startup for career guidance and student upskilling, owned product, hiring and the full technical roadmap, and generated ₹1 Lakh in revenue.',
+				'Built the entire frontend and backend — 5+ core features with React, Node.js, Express, MongoDB, Socket.io and JWT — then migrated the frontend to Vite, lifting engagement 40%.',
+				"Built counsellor booking with student–mentor scheduling, ratings and reviews, and a Razorpay flow that automatically splits the platform's commission from the payout; SMS-OTP login and role-based dashboards."
 			],
-			tech: ['React', 'MongoDB', 'Express', 'Node.js', 'Material UI']
+			tech: ['React', 'Node.js', 'Express', 'MongoDB', 'Socket.io', 'Razorpay', 'Vite', 'Material UI']
 		},
 		{
 			company: 'Al-Zira Technology',
