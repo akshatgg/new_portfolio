@@ -6,6 +6,7 @@
 	import Contact from './Contact.svelte';
 	import Intro from './Intro.svelte';
 	import Experience from './Experience.svelte';
+	import OpenSource from './OpenSource.svelte';
 
 	export let sections = [];
 	export let activeSection;
@@ -36,6 +37,9 @@
 			{/if}
 			{#if id == 'experience'}
 				<Experience />
+			{/if}
+			{#if id == 'opensource'}
+				<OpenSource />
 			{/if}
 			{#if id == 'skills'}
 				<Skills />

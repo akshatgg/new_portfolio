@@ -141,6 +141,19 @@ Next.js operator CMS      Next.js advertiser platform
 
 **SipCraft** — vanilla HTML, CSS, JavaScript, Stripe. A complete e-commerce site built from scratch with no frameworks — responsive product catalog, add-to-cart, a dynamic cart with live totals, and full checkout, all through direct DOM manipulation. Stripe handles payments end to end. [Repo](https://github.com/akshatgg/SipCrafts)
 
+## Open-source contributions
+
+**13 merged pull requests into 5 projects he doesn't own** (GitHub [@akshatgg](https://github.com/akshatgg)), Oct – Dec 2026. Across all his GitHub repositories he has **449 merged PRs** overall.
+
+- **Bootstrap** ([twbs/bootstrap#43148](https://github.com/twbs/bootstrap/pull/43148), merged by Mark Otto, Bootstrap's co-creator) — `--switch-checked-indicator-bg` was declared in `$switch-tokens` but nothing read it, so a checked switch could never recolor its thumb. He wired it into the checked `::before` rule. A one-line fix, found by reading the token list against the rules that use it.
+- **REA** ([morluto/rea](https://github.com/morluto/rea)), a reverse-engineering toolkit and MCP server — 3 PRs:
+  - [#6748](https://github.com/morluto/rea/pull/6748) `fix(ghidra)` (+781/−9): when a kernel or container OOM killer ends Ghidra with SIGKILL there is no Java `OutOfMemoryError`, so REA fell through to a generic failure and pointed people at a knob that doesn't help. It now classifies the kill as a memory constraint with the right advice (fixes #5859).
+  - [#14900](https://github.com/morluto/rea/pull/14900) `fix(macho)` (+328/−29): chained-fixup imports with a nonzero addend were reported as nameless and "ambiguous", even though the import table holds the exact name. They now resolve correctly with the addend kept separate (matters on arm64e).
+  - [#7004](https://github.com/morluto/rea/pull/7004) `feat(doctor)` (+1,080/−70): `rea doctor` reports the configured workflow's health and exact rerun command beside the audit-wide result, and repairs broken auto-discovered Hopper launchers on Linux while keeping explicitly configured ones.
+- **ripcord** ([DavidClawson/ripcord](https://github.com/DavidClawson/ripcord)), a firmware reverse-engineering pipeline (Ghidra + DuckDB + Renode) — he found three bugs while running it, reported them in [issue #1](https://github.com/DavidClawson/ripcord/issues/1), then fixed all three in 3 merged PRs: auto-register new targets in `config.yaml`; stop ELF vector-table recovery at the real end of the Cortex-M table (Thumb-bit and image-bounds check) instead of reading code as IRQ handlers; fix the Renode trace wrapper under `set -u` and BSD `mktemp` on macOS.
+- **awesome-reverse-engineering** ([morluto/awesome-reverse-engineering](https://github.com/morluto/awesome-reverse-engineering)) — 5 PRs adding Malduck, hermes-dec, MemProcFS, PyLingual and boofuzz, each with a reproducible verification check (the list requires one per entry).
+- **Infisical** ([Infisical/infisical#8274](https://github.com/Infisical/infisical/pull/8274)) — a docs fix: "wether" → "whether" in four places across the SDK and Jenkins docs. "Wether" is a real word, so spellcheckers and Vale miss it.
+
 ## Technical skills
 
 **Languages:** Python, TypeScript, JavaScript, Kotlin, Java, Swift, C#, SQL. Exposure to Go, Dart, C, C++.
