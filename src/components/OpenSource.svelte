@@ -24,36 +24,6 @@
 			tags: ['SCSS', 'CSS custom properties']
 		},
 		{
-			repo: 'morluto/rea',
-			name: 'REA',
-			icon: 'mdi:magnify-scan',
-			about: 'A reverse-engineering toolkit and MCP server, covering app behaviour down to native binaries.',
-			prs: [
-				{
-					n: 6748,
-					title: 'fix(ghidra): report kernel OOM kills as a memory constraint',
-					what: 'A kernel or container OOM SIGKILL left no Java error, so REA reported a generic failure. It now detects the kill and gives the right memory advice (fixes #5859).',
-					diff: '+781 −9',
-					date: 'Oct 2026'
-				},
-				{
-					n: 14900,
-					title: 'fix(macho): separate chained bind addends from import names',
-					what: 'Chained-fixup imports with a nonzero addend came back nameless and "ambiguous". They now resolve to the exact name from the import table, with the addend kept separate.',
-					diff: '+328 −29',
-					date: 'Nov 2026'
-				},
-				{
-					n: 7004,
-					title: 'feat(doctor): report the configured workflow beside an audit-wide result',
-					what: 'rea doctor now shows the configured workflow’s health and its exact rerun command, and repairs broken auto-discovered Hopper launchers on Linux.',
-					diff: '+1,080 −70',
-					date: 'Dec 2026'
-				}
-			],
-			tags: ['TypeScript', 'Mach-O', 'Ghidra', 'CLI']
-		},
-		{
 			repo: 'DavidClawson/ripcord',
 			name: 'ripcord',
 			icon: 'mdi:chip',
@@ -84,6 +54,52 @@
 				}
 			],
 			tags: ['Python', 'ARM Cortex-M', 'Bash', 'Snakemake']
+		},
+		{
+			repo: 'Infisical/infisical',
+			name: 'Infisical',
+			icon: 'mdi:shield-key-outline',
+			about: 'An open-source platform for managing secrets, certificates and access.',
+			prs: [
+				{
+					n: 8274,
+					title: 'docs: correct "wether" to "whether" in SDK and Jenkins docs',
+					what: 'Spellcheckers accept "wether" as a real word, so it had slipped past them. Fixed all four places it appeared, not only the one that was reported (#7923).',
+					diff: '+4 −4',
+					date: 'Oct 2026'
+				}
+			],
+			tags: ['Docs']
+		},
+		{
+			repo: 'morluto/rea',
+			name: 'REA',
+			icon: 'mdi:magnify-scan',
+			about: 'A reverse-engineering toolkit and MCP server, covering app behaviour down to native binaries.',
+			prs: [
+				{
+					n: 6748,
+					title: 'fix(ghidra): report kernel OOM kills as a memory constraint',
+					what: 'A kernel or container OOM SIGKILL left no Java error, so REA reported a generic failure. It now detects the kill and gives the right memory advice (fixes #5859).',
+					diff: '+781 −9',
+					date: 'Oct 2026'
+				},
+				{
+					n: 14900,
+					title: 'fix(macho): separate chained bind addends from import names',
+					what: 'Chained-fixup imports with a nonzero addend came back nameless and "ambiguous". They now resolve to the exact name from the import table, with the addend kept separate.',
+					diff: '+328 −29',
+					date: 'Nov 2026'
+				},
+				{
+					n: 7004,
+					title: 'feat(doctor): report the configured workflow beside an audit-wide result',
+					what: 'rea doctor now shows the configured workflow’s health and its exact rerun command, and repairs broken auto-discovered Hopper launchers on Linux.',
+					diff: '+1,080 −70',
+					date: 'Dec 2026'
+				}
+			],
+			tags: ['TypeScript', 'Mach-O', 'Ghidra', 'CLI']
 		},
 		{
 			repo: 'morluto/awesome-reverse-engineering',
@@ -128,22 +144,6 @@
 				}
 			],
 			tags: ['Python', 'Malware analysis', 'Decompilers', 'Fuzzing']
-		},
-		{
-			repo: 'Infisical/infisical',
-			name: 'Infisical',
-			icon: 'mdi:shield-key-outline',
-			about: 'An open-source platform for managing secrets, certificates and access.',
-			prs: [
-				{
-					n: 8274,
-					title: 'docs: correct "wether" to "whether" in SDK and Jenkins docs',
-					what: 'Spellcheckers accept "wether" as a real word, so it had slipped past them. Fixed all four places it appeared, not only the one that was reported (#7923).',
-					diff: '+4 −4',
-					date: 'Oct 2026'
-				}
-			],
-			tags: ['Docs']
 		}
 	];
 
@@ -178,10 +178,11 @@
 		{/each}
 	</div>
 
-	<div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-5">
+	<!-- CSS columns so each card keeps its own height (a grid row stretched the short cards) -->
+	<div class="w-full max-w-5xl md:columns-2 gap-5">
 		{#each projects as p, i}
 			<article
-				class="card surface rounded-xl p-5 md:p-6 flex flex-col min-w-0"
+				class="card surface rounded-xl p-5 md:p-6 flex flex-col min-w-0 break-inside-avoid mb-5"
 				use:reveal={{ delay: 60 * i }}
 			>
 				<div class="flex items-start gap-3 mb-3">
@@ -212,10 +213,10 @@
 							href={p.noteHref}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="text-xs text-muted font-mono mb-1 hover:text-green-400 transition inline-flex items-center gap-1"
+							class="block text-xs text-muted font-mono mb-1 hover:text-green-400 transition"
 						>
 							{p.note}
-							<Icon icon="mdi:arrow-top-right" class="text-[11px] opacity-50" />
+							<Icon icon="mdi:arrow-top-right" class="inline text-[11px] opacity-50 align-[-1px]" />
 						</a>
 					{:else}
 						<p class="text-xs text-muted font-mono mb-1">{p.note}</p>
@@ -246,7 +247,7 @@
 					{/each}
 				</ul>
 
-				<div class="flex flex-wrap gap-1.5 mt-auto pt-4">
+				<div class="flex flex-wrap gap-1.5 pt-4">
 					{#each p.tags as t}
 						<span class="px-2 py-0.5 text-[11px] font-mono rounded bg-white/5 text-muted border border-white/5">
 							{t}
