@@ -5,6 +5,18 @@
 
 	let projects = [
 		{
+			name: 'Buddy',
+			image: '/assests/buddy.png',
+			about:
+				'A small 3D AI assistant that floats over every app on Mac, Windows and Android (plus an iPhone web app) — ask in English, Hindi or Hinglish and it writes, fixes and types the answer straight into Gmail, WhatsApp or wherever you were typing. Has a computer-use agent that asks before risky steps, an on-device "Hey Buddy" wake word with speaker verification, and Claude Code built in.',
+			tech: ['Electron', 'Three.js', 'Swift', 'C#', 'Kotlin', 'ONNX'],
+			link: 'https://buddywrites.vercel.app',
+			github: 'https://github.com/akshatgg/Buddy',
+			isPrivate: false,
+			featured: true,
+			category: 'Personal · Oct 2026 — Present'
+		},
+		{
 			name: 'Beryl',
 			image: '/assests/beryl.png',
 			about:
@@ -41,6 +53,27 @@
 			category: 'Personal · Sep 2026 — Present'
 		},
 		{
+			name: 'Pastewise',
+			image: '/assests/pastewise.png',
+			about:
+				'A menu-bar app for Mac and Windows that fixes how AI answers paste — copy from Claude Code or ChatGPT and real tables, headings and code land in Notion, Confluence or Medium. A pick-a-part paste picker, a Medium mode, and a 100+ test suite.',
+			tech: ['Electron', 'Node.js', 'JavaScript'],
+			link: 'https://pastewise.akshatgg.in',
+			github: 'https://github.com/akshatgg/pastewise',
+			isPrivate: false,
+			category: 'Personal · Nov 2026 — Present'
+		},
+		{
+			name: 'SessionVault',
+			image: '/assests/sessionvault.png',
+			about:
+				"Cross-browser extension (Chrome, Edge, Brave, Firefox) that exports a tab's cookies and localStorage in Playwright storageState format — copy, download or POST to your own endpoint, with no server and no database.",
+			tech: ['Manifest V3', 'JavaScript', 'Next.js', 'Playwright'],
+			github: 'https://github.com/akshatgg/Sessionvault',
+			isPrivate: false,
+			category: 'Personal · Jun 2026'
+		},
+		{
 			name: 'iTaxEasy',
 			image: '/assests/itax.png',
 			about:
@@ -65,19 +98,28 @@
 			name: 'Cosmic-Trek',
 			image: '/assests/Cosmic.png',
 			about:
-				'Interactive 3D solar-system simulator with 8+ celestial bodies, 50+ exoplanets and a physics-based satellite-launch sandbox.',
-			tech: ['Three.js', 'WebGL', 'D3.js', 'Redux'],
+				'Interactive 3D solar-system simulator with 8+ celestial bodies, 50+ exoplanets and a physics-based satellite-launch sandbox — plus a RAG chatbot grounded strictly in the Orbital Mechanics textbook that declines anything outside it.',
+			tech: ['Three.js', 'WebGL', 'D3.js', 'Redux', 'RAG'],
 			github: 'https://github.com/akshatgg/OrreyApp',
 			link: 'https://akshatgg.github.io/OrreyApp/',
 			isPrivate: false,
 			category: 'Side Quest'
 		},
 		{
+			name: 'UpInTheSky',
+			image: '/assests/upinthesky.png',
+			about:
+				'Travel-booking platform — built the complete React frontend: curated packages, destination details and an end-to-end booking flow, on Firestore and Firebase Auth serving 100+ listings.',
+			tech: ['React', 'Firebase', 'Firestore', 'Tailwind CSS'],
+			isPrivate: false,
+			category: 'Frontend Build'
+		},
+		{
 			name: 'PrepSaarthi',
 			image: '/assests/prep.png',
 			about:
-				'Mentor-driven edtech platform for IIT-JEE aspirants. Co-founded, led tech, shipped 5+ features and lifted engagement by 40%.',
-			tech: ['React', 'MongoDB', 'Express', 'OAuth 2.0'],
+				'Mentor-driven edtech platform for career guidance and upskilling. Co-founded, led tech, built mentor booking with an automatic Razorpay commission split, lifted engagement 40% and made ₹1 Lakh in revenue.',
+			tech: ['React', 'Node.js', 'MongoDB', 'Razorpay'],
 			github: 'https://github.com/akshatgg/PrepSaarthi-Frontend',
 			isPrivate: false,
 			category: 'Co-Founder'
@@ -89,6 +131,17 @@
 				'Instagram-style social app with real-time chat, photo sharing and stories.',
 			tech: ['Next.js', 'MERN', 'TailwindCSS', 'Razorpay'],
 			github: 'https://github.com/akshatgg/AntiSocial',
+			isPrivate: false,
+			category: 'Side Project'
+		},
+		{
+			name: 'SipCraft',
+			image: '/assests/sipcraft.png',
+			about:
+				'E-commerce storefront in vanilla HTML, CSS and JavaScript — no frameworks — with a dynamic cart, live totals and a full checkout flow, and Stripe handling payments end to end.',
+			tech: ['HTML', 'CSS', 'JavaScript', 'Stripe'],
+			github: 'https://github.com/akshatgg/SipCrafts',
+			link: 'https://mini-project-six-tau.vercel.app',
 			isPrivate: false,
 			category: 'Side Project'
 		}
