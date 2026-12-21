@@ -1,7 +1,8 @@
 <script>
 	import Icon from '@iconify/svelte';
 	import { reveal } from '../lib/reveal.js';
-	import { onMount, onDestroy } from 'svelte';
+	import { fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 
 	const experiences = [
 		{
@@ -165,176 +166,185 @@
 		}
 	];
 
-	let rowEls = [];
-	let timelineEl;
-	let visible = experiences.map(() => false);
-	let activeIdx = -1;
-	let markerPct = 0;
-	let markerVisible = false;
 
-	const updateState = () => {
-		if (typeof window === 'undefined') return;
-		const vh = window.innerHeight;
-		let next = -1;
-		rowEls.forEach((el, i) => {
-			if (!el) return;
-			const r = el.getBoundingClientRect();
-			if (r.top < vh * 0.85 && !visible[i]) {
-				visible[i] = true;
-				visible = visible;
-			}
-			const center = r.top + r.height / 2;
-			if (center < vh * 0.6 && r.bottom > vh * 0.2) next = i;
-		});
-		activeIdx = next;
+	// One job at a time: a list of companies beside a detail panel. Showing all ten
+	// jobs with every bullet open made this section ten screens tall.
+	let active = 0;
+	let dir = 1;
+	let tabEls = [];
+	let chipRow;
+	// phones show the first few bullets of a long job until asked for the rest
+	const SHORT = 3;
+	let showAll = false;
 
-		if (timelineEl) {
-			const r = timelineEl.getBoundingClientRect();
-			const focus = vh * 0.45;
-			const p = (focus - r.top) / r.height;
-			markerPct = Math.min(100, Math.max(0, p * 100));
-			markerVisible = r.top < vh * 0.95 && r.bottom > vh * 0.05;
+	const isCurrent = (exp) => exp.period.includes('Present');
+
+	const select = (i, focus = false) => {
+		if (i < 0 || i >= experiences.length || i === active) return;
+		dir = i > active ? 1 : -1;
+		active = i;
+		showAll = false;
+		if (focus) tabEls[i]?.focus();
+		// keep the chosen chip in view on phones, without scrolling the page itself
+		const chip = chipRow?.children[i];
+		if (chip && chipRow.scrollWidth > chipRow.clientWidth) {
+			chipRow.scrollTo({ left: chip.offsetLeft - chipRow.clientWidth / 2 + chip.clientWidth / 2, behavior: 'smooth' });
 		}
 	};
 
-	onMount(() => {
-		updateState();
-		window.addEventListener('scroll', updateState, { passive: true });
-		window.addEventListener('resize', updateState);
-	});
-	onDestroy(() => {
-		if (typeof window !== 'undefined') {
-			window.removeEventListener('scroll', updateState);
-			window.removeEventListener('resize', updateState);
+	const onKey = (e) => {
+		const keys = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+		if (e.key in keys) {
+			e.preventDefault();
+			select((active + keys[e.key] + experiences.length) % experiences.length, true);
+		} else if (e.key === 'Home') {
+			e.preventDefault();
+			select(0, true);
+		} else if (e.key === 'End') {
+			e.preventDefault();
+			select(experiences.length - 1, true);
 		}
-	});
-
-	const stateOf = (i) => {
-		if (i === activeIdx) return 'active';
-		if (activeIdx > -1 && i < activeIdx) return 'past';
-		return 'future';
 	};
+
+	$: exp = experiences[active];
+	$: prev = experiences[active - 1];
+	$: next = experiences[active + 1];
 </script>
 
 <section class="section-bg h-max mt-[64px] md:mt-[80px] flex flex-col w-full items-center px-5 md:px-12 lg:container py-16 md:py-24">
-	<div class="flex flex-col items-center gap-3 mb-14 md:mb-20" use:reveal>
+	<div class="flex flex-col items-center gap-3 mb-10 md:mb-14" use:reveal>
 		<span class="text-[11px] uppercase tracking-[0.3em] text-muted font-mono">// where I've shipped</span>
 		<h2 class="text-3xl md:text-5xl font-bold heading">Experience</h2>
 		<div class="h-px w-16 bg-green-400/60 mt-2"></div>
 	</div>
 
-	<div class="relative w-full max-w-5xl" bind:this={timelineEl}>
-		<!-- faint full-length spine as the track -->
-		<div class="absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-2 bottom-2 w-px bg-white/10"></div>
-		<!-- green line that draws itself downward with scroll -->
+	<div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)] gap-4 md:gap-6" use:reveal={{ delay: 80 }}>
+		<!-- company list: a swipeable chip row on phones, a vertical list from md up -->
 		<div
-			class="pointer-events-none absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-2 w-px bg-green-400 transition-[height] duration-200 ease-out"
-			style="height: {markerPct}%; max-height: calc(100% - 1rem);"
-		></div>
-
-		{#each experiences as exp, i}
-			{@const state = stateOf(i)}
-			{@const isLeft = i % 2 === 0}
-			<div
-				bind:this={rowEls[i]}
-				class={'relative flex flex-col md:flex-row md:items-stretch mb-10 md:mb-14 ' +
-					(isLeft ? 'md:justify-start' : 'md:justify-end')}
-			>
-				<!-- spine dot -->
-				<div
-					class="absolute left-2.5 md:left-1/2 -translate-x-1/2 top-3 z-10 transition-all duration-500 ease-out"
+			bind:this={chipRow}
+			role="tablist"
+			aria-label="Jobs"
+			aria-orientation="vertical"
+			tabindex="-1"
+			on:keydown={onKey}
+			class="tabs flex md:flex-col gap-2 md:gap-0.5 overflow-x-auto md:overflow-visible -mx-5 px-5 md:mx-0 md:px-0 pb-1 md:pb-0 snap-x md:border-l md:border-white/10"
+		>
+			{#each experiences as e, i}
+				<button
+					bind:this={tabEls[i]}
+					role="tab"
+					id={`exp-tab-${i}`}
+					aria-selected={active === i}
+					aria-controls="exp-panel"
+					tabindex={active === i ? 0 : -1}
+					on:click={() => select(i)}
+					class={'tab group relative shrink-0 snap-start text-left font-mono transition-colors ' +
+						'rounded-full md:rounded-none border md:border-0 px-3.5 py-2 md:pl-4 md:pr-3 md:py-2.5 ' +
+						(active === i
+							? 'text-white border-green-400/40 bg-green-400/10 md:bg-green-400/[0.06]'
+							: 'text-muted border-white/10 hover:text-white hover:bg-white/[0.03]')}
 				>
-					<div
-						class={'rounded-full transition-all duration-500 ease-out ' +
-							(state === 'active'
-								? 'w-4 h-4 bg-green-400 shadow-[0_0_0_4px_rgba(74,222,128,0.18)]'
-								: state === 'past'
-									? 'w-2.5 h-2.5 bg-green-400/80'
-									: 'w-2.5 h-2.5 bg-black border border-white/20')}
-					>
-						{#if state === 'active'}
-							<span class="absolute inset-0 rounded-full bg-green-400/40 animate-ping"></span>
+					{#if active === i}
+						<span class="hidden md:block absolute -left-px top-0 bottom-0 w-0.5 bg-green-400 rounded-full"></span>
+					{/if}
+					<span class="flex items-center gap-2 whitespace-nowrap text-[13px] md:text-sm">
+						{e.company}
+						{#if isCurrent(e)}
+							<span class="relative flex h-1.5 w-1.5" title="Current">
+								<span class="absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-60 animate-ping"></span>
+								<span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-green-400"></span>
+							</span>
 						{/if}
-					</div>
-				</div>
+					</span>
+					<span class="hidden md:block text-[11px] text-muted mt-0.5 group-hover:text-soft">{e.period}</span>
+				</button>
+			{/each}
+		</div>
 
-				<!-- card -->
-				<div
-					class={'pl-10 md:pl-0 w-full md:w-1/2 transition-all duration-700 ' +
-						(isLeft ? 'md:pr-10' : 'md:pl-10') +
-						' ' +
-						(visible[i]
-							? 'opacity-100 translate-x-0'
-							: 'opacity-0 ' + (isLeft ? 'md:-translate-x-6 -translate-x-3' : 'md:translate-x-6 -translate-x-3'))}
+		<!-- detail panel; the grid stacks the outgoing and incoming job in one cell so they cross-fade -->
+		<div id="exp-panel" role="tabpanel" aria-labelledby={`exp-tab-${active}`} class="grid min-w-0">
+			{#key active}
+				<article
+					in:fly={{ y: 14 * dir, duration: 320, delay: 60, easing: cubicOut }}
+					out:fly={{ y: -10 * dir, duration: 160 }}
+					class="card surface rounded-xl p-5 md:p-7 [grid-area:1/1] min-w-0"
 				>
-					<div
-						class={'card surface rounded-xl p-5 md:p-6 transition-all duration-500 ease-out ' +
-							(state === 'active'
-								? 'is-active'
-								: state === 'past'
-									? 'is-past'
-									: 'is-future')}
-					>
-						<div class="flex items-start justify-between gap-3 mb-2 flex-wrap">
-							<div class="flex items-center gap-3">
-								<div
-									class={'p-2 rounded-md border transition-colors duration-500 ' +
-										(state === 'active'
-											? 'bg-green-400/10 border-green-400/30'
-											: 'bg-white/5 border-white/5')}
+					<div class="flex items-start justify-between gap-3 flex-wrap mb-1">
+						<div class="flex items-center gap-3 min-w-0">
+							<div class="p-2 rounded-md border bg-green-400/10 border-green-400/30 shrink-0">
+								<Icon icon={exp.logo} class="text-xl text-green-400" />
+							</div>
+							<div class="min-w-0">
+								<svelte:element
+									this={exp.website && exp.website !== '#' ? 'a' : 'span'}
+									href={exp.website && exp.website !== '#' ? exp.website : undefined}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="text-xl md:text-2xl font-semibold heading hover:text-green-400 transition inline-flex items-center gap-1.5"
 								>
-									<Icon
-										icon={exp.logo}
-										class={'text-xl transition-colors duration-500 ' +
-											(state === 'active' ? 'text-green-400' : 'text-soft')}
-									/>
-								</div>
-								<div>
-									<a
-										href={exp.website}
-										target="_blank"
-										rel="noopener noreferrer"
-										class="text-lg md:text-xl font-semibold heading hover:text-green-400 transition flex items-center gap-1.5"
-									>
-										{exp.company}
-										{#if exp.website && exp.website !== '#'}
-											<Icon icon="mdi:arrow-top-right" class="text-sm opacity-50" />
-										{/if}
-									</a>
-									<p class="text-xs md:text-sm text-muted font-mono">{exp.role}</p>
-								</div>
+									{exp.company}
+									{#if exp.website && exp.website !== '#'}
+										<Icon icon="mdi:arrow-top-right" class="text-sm opacity-50" />
+									{/if}
+								</svelte:element>
+								<p class="text-xs md:text-sm text-muted font-mono">{exp.role}</p>
 							</div>
 						</div>
-
-						<div class="flex items-center gap-3 text-[11px] md:text-xs font-mono text-muted mb-3">
-							<span class="text-soft">{exp.period}</span>
-							<span class="text-white/20">•</span>
-							<span class="flex items-center gap-1">
-								<Icon icon="mdi:map-marker-outline" class="text-xs" />
-								{exp.location}
-							</span>
-						</div>
-
-						<ul class="space-y-1.5 text-sm md:text-[15px] text-soft leading-relaxed">
-							{#each exp.highlights as h}
-								<li class="flex gap-2 items-start">
-									<span class="accent mt-1 shrink-0">▸</span>
-									<span>{h}</span>
-								</li>
-							{/each}
-						</ul>
-
-						<div class="flex flex-wrap gap-1.5 mt-4 pt-4 border-t divider">
-							{#each exp.tech as t}
-								<span class="px-2 py-0.5 text-[11px] font-mono rounded bg-white/5 text-muted border border-white/5">
-									{t}
-								</span>
-							{/each}
-						</div>
+						<span class="text-[11px] font-mono text-muted tabular-nums">
+							{String(active + 1).padStart(2, '0')} / {String(experiences.length).padStart(2, '0')}
+						</span>
 					</div>
-				</div>
-			</div>
-		{/each}
+
+					<div class="flex items-center gap-3 text-[11px] md:text-xs font-mono text-muted mt-3 mb-4">
+						<span class="text-soft">{exp.period}</span>
+						<span class="text-white/20">•</span>
+						<span class="flex items-center gap-1">
+							<Icon icon="mdi:map-marker-outline" class="text-xs" />
+							{exp.location}
+						</span>
+					</div>
+
+					<ul class="space-y-2 text-sm md:text-[15px] text-soft leading-relaxed">
+						{#each exp.highlights as h, j}
+							<li class={'gap-2 items-start ' + (j >= SHORT && !showAll ? 'hidden md:flex' : 'flex')}>
+								<span class="accent mt-1 shrink-0">▸</span>
+								<span>{h}</span>
+							</li>
+						{/each}
+					</ul>
+					{#if exp.highlights.length > SHORT && !showAll}
+						<button
+							on:click={() => (showAll = true)}
+							class="md:hidden mt-3 text-xs font-mono text-muted hover:text-green-400 transition inline-flex items-center gap-1"
+						>
+							Show {exp.highlights.length - SHORT} more
+							<Icon icon="mdi:chevron-down" class="text-sm" />
+						</button>
+					{/if}
+
+					<div class="flex flex-wrap gap-1.5 mt-5 pt-4 border-t divider">
+						{#each exp.tech as t}
+							<span class="px-2 py-0.5 text-[11px] font-mono rounded bg-white/5 text-muted border border-white/5">
+								{t}
+							</span>
+						{/each}
+					</div>
+
+					<div class="flex justify-between gap-3 mt-4 text-xs font-mono">
+						{#if prev}
+							<button on:click={() => select(active - 1)} class="text-muted hover:text-green-400 transition inline-flex items-center gap-1 min-w-0">
+								<Icon icon="mdi:arrow-left" class="shrink-0" /><span class="truncate">{prev.company}</span>
+							</button>
+						{:else}<span></span>{/if}
+						{#if next}
+							<button on:click={() => select(active + 1)} class="text-muted hover:text-green-400 transition inline-flex items-center gap-1 min-w-0">
+								<span class="truncate">{next.company}</span><Icon icon="mdi:arrow-right" class="shrink-0" />
+							</button>
+						{/if}
+					</div>
+				</article>
+			{/key}
+		</div>
 	</div>
 </section>
 
@@ -342,22 +352,10 @@
 	.card {
 		border: 1px solid rgba(255, 255, 255, 0.06);
 	}
-	.card.is-active {
-		border-color: rgba(74, 222, 128, 0.35);
-		box-shadow:
-			0 0 0 1px rgba(74, 222, 128, 0.08),
-			0 18px 40px -22px rgba(74, 222, 128, 0.25);
-		transform: translateY(-2px);
+	.tabs {
+		scrollbar-width: none;
 	}
-	.card.is-past {
-		opacity: 0.55;
-		filter: saturate(0.85);
-	}
-	.card.is-past:hover {
-		opacity: 1;
-		filter: saturate(1);
-	}
-	.card.is-future {
-		opacity: 0.92;
+	.tabs::-webkit-scrollbar {
+		display: none;
 	}
 </style>
