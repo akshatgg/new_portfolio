@@ -11,6 +11,7 @@
 	let sections = [
 		{ name: 'Home', id: 'home' },
 		{ name: 'Experience', id: 'experience' },
+		{ name: 'Open Source', id: 'opensource' },
 		{ name: 'Skills', id: 'skills' },
 		{ name: 'Projects', id: 'projects' },
 		{ name: 'About', id: 'about' },
