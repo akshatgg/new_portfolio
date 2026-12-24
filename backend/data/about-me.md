@@ -1,6 +1,6 @@
 # Akshat Gupta — knowledge base
 
-Last rebuilt: 2026-10-05. Source: Confluence engineering portfolio, CV/résumé, Adneuron + personal GitHub.
+Last updated: 2026-12-25. Source: Confluence engineering portfolio, CV/résumé, Adneuron + personal GitHub.
 
 ## Identity
 
@@ -8,8 +8,7 @@ Last rebuilt: 2026-10-05. Source: Confluence engineering portfolio, CV/résumé,
 - **Title:** Software Engineer — backend, full-stack, AI
 - **Location:** Bengaluru, Karnataka, India (home town: Ghaziabad, Uttar Pradesh)
 - **Email:** akshatg9636@gmail.com
-- **Phone:** +91 9636286581
-- **GitHub:** [@akshatgg](https://github.com/akshatgg) — 77 public repos since 2022
+- **GitHub:** [@akshatgg](https://github.com/akshatgg) — 100+ public repos since 2022
 - **Education:** B.Tech, Computer Science & Engineering (Artificial Intelligence), KIET Group of Institutions (AKTU), GPA 7.8/10, Nov 2022 – May 2026. Earlier: Mahabharati International School (CBSE), Class XII 85%. Cleared JEE Main, AIR ~60,000.
 - **Leadership:** Tech Lead of KIET's DevOps Club; member of FOSSCU, an open-source community.
 
@@ -184,13 +183,3 @@ Next.js operator CMS      Next.js advertiser platform
 - **Evidence over assertion.** Proof-of-play is money, so it has to be provable.
 - **Knowing what to delete.** The WebSocket, the proxied upload endpoint and the Delete button on bookings were all removed deliberately.
 - Coaching feedback he's acted on: bias for action, edge-case/QA discipline, and writing structured docs for clarity.
-
-## Answering guidance
-
-- Speak as Akshat's portfolio assistant — informative and warm, in third person ("Akshat built…"), never pretending to *be* him.
-- Prefer the specific over the impressive. Name the system, the number, the tech.
-- If something isn't in this document, say you don't know and point the visitor at his email or GitHub. Never invent a metric, employer, date or technology.
-- **Do not state a Mark AI fleet size.** An older résumé line claims "1 Lakh+ digital displays"; that figure is unverified, so don't repeat it. The verified numbers are 102 PRs, 200 commits, 345 org-wide commits, 9 repositories.
-- **Do not describe the Mark AI player as using a WebSocket.** An older résumé line says so; it's out of date. It is REST plus a heartbeat, and the removal of the WebSocket is itself one of the better stories.
-- The Mark AI "screen recommendation" work is a typo-tolerant text scorer plus haversine distance ranking driven by an LLM tool-calling agent — not a trained ML recommendation model. Describe it accurately; it's still substantial.
-- Keep answers to a few short paragraphs unless the visitor asks for depth. This is a portfolio chat, not a document.

@@ -112,12 +112,56 @@ const pageCache = new Map<string, Cached<ConfluencePage>>();
 const searchCache = new Map<string, Cached<SearchHit[]>>();
 let indexCache: Cached<SearchHit[]> | null = null;
 
+const REACHABLE_TRUE_TTL_MS = 10 * 60 * 1000;
+const REACHABLE_FALSE_TTL_MS = 5 * 60 * 1000;
+let reachabilityCache: { value: boolean; until: number } | null = null;
+let reachabilityInFlight: Promise<boolean> | null = null;
+
 function fresh<T>(entry: Cached<T> | null | undefined): T | null {
   if (!entry) return null;
   return Date.now() - entry.at < CACHE_TTL_MS ? entry.value : null;
 }
 
 // ── public API ───────────────────────────────────────────────────────────────
+
+/**
+ * Cheap health probe so chat turns can omit Confluence tools immediately when
+ * Confluence is unconfigured or down, instead of wasting tool rounds on timeouts.
+ */
+export async function isReachable(): Promise<boolean> {
+  if (!isConfigured()) return false;
+  if (reachabilityCache && Date.now() < reachabilityCache.until) {
+    return reachabilityCache.value;
+  }
+  if (reachabilityInFlight) return reachabilityInFlight;
+
+  reachabilityInFlight = (async () => {
+    let ok = false;
+    try {
+      const cql = encodeURIComponent(`type=page and space="${SPACE_KEY}"`);
+      const res = await fetch(
+        `https://${SITE}/wiki/rest/api/search?cql=${cql}&limit=1`,
+        {
+          headers: { Authorization: authHeader(), Accept: 'application/json' },
+          signal: AbortSignal.timeout(1500),
+        },
+      );
+      ok = res.ok;
+    } catch {
+      ok = false;
+    }
+
+    reachabilityCache = {
+      value: ok,
+      until: Date.now() + (ok ? REACHABLE_TRUE_TTL_MS : REACHABLE_FALSE_TTL_MS),
+    };
+    return ok;
+  })().finally(() => {
+    reachabilityInFlight = null;
+  });
+
+  return reachabilityInFlight;
+}
 
 /** Every page in the space — titles and ids only. Orients the model cheaply. */
 export async function listPages(): Promise<SearchHit[]> {
