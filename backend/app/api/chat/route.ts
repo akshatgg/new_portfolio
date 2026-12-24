@@ -1,9 +1,18 @@
-import type { Content, Part } from '@google/genai';
+import {
+  FinishReason,
+  ThinkingLevel,
+  type Content,
+  type GenerateContentConfig,
+  type Part,
+} from '@google/genai';
 import { MODEL, genai } from '@/lib/gemini';
+import { isReachable } from '@/lib/confluence';
 import { buildSystemInstruction } from '@/lib/knowledge';
 import { corsHeaders, isAllowedOrigin } from '@/lib/cors';
 import { clientKey, rateLimit } from '@/lib/ratelimit';
-import { declarations, execute } from '@/lib/tools';
+import { recall, remember } from '@/lib/recall';
+import { refusal, routeMessage } from '@/lib/router';
+import { availableTools, execute } from '@/lib/tools';
 
 // Node runtime: the tools read PDFs and the prompt from disk.
 export const runtime = 'nodejs';
@@ -15,14 +24,14 @@ const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_MINUTE ?? 20);
 
 // Bound on the agent loop. Each round is a model call plus its tool calls, so
 // this caps both latency and spend if the model ever fails to converge.
-// The 3.x models make one lookup per round and like to cross-check the portfolio
-// against the code, so a thorough answer can take eight or nine rounds.
-const MAX_TOOL_ROUNDS = 10;
+const MAX_TOOL_ROUNDS = 4;
+// Stop offering tools once this much wall clock has passed. Nobody waits a minute
+// for a chat reply, and two or three files are enough to explain any of my code.
+const TOOL_BUDGET_MS = 20_000;
 
-// Technical questions can want a code sample or a design walkthrough, which a
-// short-answer budget cuts off mid-block. Still well under MAX_CHARS_PER_REPLY,
-// so the reply can be replayed as history.
-const MAX_OUTPUT_TOKENS = 4_000;
+// On 3.x models thinking tokens come out of the same budget, so a small one
+// cuts the visible answer.
+const MAX_OUTPUT_TOKENS = 16_000;
 
 // Guardrails on what a client may send. The browser holds conversation history
 // in IndexedDB and replays it on every request, so these caps also bound how
@@ -38,6 +47,16 @@ const MAX_CHARS_PER_MESSAGE = 8_000;
 // to the visitor's limit rejects a conversation for the crime of having answered
 // well: one long reply and every following request 400s.
 const MAX_CHARS_PER_REPLY = 24_000;
+// Never stream more than MAX_CHARS_PER_REPLY minus 500 characters, so a reply
+// can always be replayed as history.
+const MAX_STREAM_CHARS = MAX_CHARS_PER_REPLY - 500;
+
+const THINKING_BY_DEPTH = {
+  quick: ThinkingLevel.LOW,
+  normal: ThinkingLevel.LOW,
+  // HIGH took 17-48 s per answer in testing, too long to wait in a chat.
+  deep: ThinkingLevel.MEDIUM,
+} as const;
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
@@ -51,6 +70,7 @@ type ChatMessage = { role: 'user' | 'assistant'; content: string };
 function flattenToolTurns(contents: Content[]): Content[] {
   return contents.map((content) => {
     const parts = (content.parts ?? []).flatMap((part): Part[] => {
+      if (part.thought) return [];
       if (part.functionCall) {
         return [{ text: `[I looked up ${part.functionCall.name} ${JSON.stringify(part.functionCall.args ?? {})}]` }];
       }
@@ -114,6 +134,7 @@ export async function OPTIONS(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
   const origin = request.headers.get('origin');
   const headers = corsHeaders(origin);
 
@@ -141,17 +162,44 @@ export async function POST(request: Request) {
     return json({ error: parsed }, 400, headers);
   }
 
-  // Gemini calls the assistant turn "model"; everything else maps straight over.
-  const contents: Content[] = parsed.map((message) => ({
-    role: message.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: message.content }],
-  }));
+  const streamHeaders = {
+    ...headers,
+    'Content-Type': 'text/plain; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Accel-Buffering': 'no',
+  };
 
-  const config = {
-    systemInstruction: await buildSystemInstruction(),
-    tools: [{ functionDeclarations: declarations }],
+  const [route, confluenceUp, systemInstruction] = await Promise.all([
+    routeMessage(parsed),
+    isReachable(),
+    buildSystemInstruction(),
+  ]);
+
+  console.log(`[router] ${route.scope}/${route.depth}`);
+
+  const refused = refusal(route);
+  if (refused !== null) {
+    return new Response(refused, { status: 200, headers: streamHeaders });
+  }
+
+  // Gemini calls the assistant turn "model"; attach any recalled tool lookups so
+  // the model keeps context from prior turns without the client storing them.
+  const contents: Content[] = parsed.map((message) => {
+    if (message.role === 'assistant') {
+      const parts: Part[] = [{ text: message.content }];
+      const remembered = recall(message.content);
+      if (remembered) parts.push({ text: remembered });
+      return { role: 'model', parts };
+    }
+    return { role: 'user', parts: [{ text: message.content }] };
+  });
+
+  const tools = route.scope === 'smalltalk' ? [] : availableTools({ confluence: confluenceUp });
+  const config: GenerateContentConfig = {
+    systemInstruction,
     maxOutputTokens: MAX_OUTPUT_TOKENS,
-    temperature: 0.7,
+    thinkingConfig: { thinkingLevel: THINKING_BY_DEPTH[route.depth] },
+    ...(tools.length > 0 ? { tools: [{ functionDeclarations: tools }] } : {}),
   };
 
   const encoder = new TextEncoder();
@@ -161,28 +209,50 @@ export async function POST(request: Request) {
       // Every byte the client gets goes through here, which makes this the one
       // place that can tell whether it got anything at all.
       let sent = 0;
+      let fullReply = '';
+      let truncated = false;
       const send = (text: string) => {
-        sent += text.length;
-        controller.enqueue(encoder.encode(text));
+        if (truncated || !text) return;
+        const remaining = MAX_STREAM_CHARS - sent;
+        if (remaining <= 0) {
+          truncated = true;
+          return;
+        }
+        const slice = text.length > remaining ? text.slice(0, remaining) : text;
+        sent += slice.length;
+        fullReply += slice;
+        controller.enqueue(encoder.encode(slice));
+        if (text.length > remaining) truncated = true;
       };
 
+      const lookups: Array<{ name: string; args: unknown; result: unknown }> = [];
+
       try {
+        let answered = false;
+
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+          if (Date.now() - startedAt >= TOOL_BUDGET_MS) break;
+
           const stream = await genai().models.generateContentStream({
             model: MODEL,
             contents,
             config,
           });
 
-          // Accumulate the model's parts so the turn can be replayed as history,
-          // and stream any prose to the client as it arrives.
+          // Accumulate the model's parts (including thoughts and thought
+          // signatures) so the turn can be replayed cleanly, while streaming
+          // only visible prose to the client.
           const modelParts: Part[] = [];
           const calls: Array<{ name: string; args: Record<string, unknown> }> = [];
 
           for await (const chunk of stream) {
-            for (const part of chunk.candidates?.[0]?.content?.parts ?? []) {
+            const candidate = chunk.candidates?.[0];
+            if (candidate?.finishReason === FinishReason.MAX_TOKENS) {
+              console.warn('[chat] finishReason=MAX_TOKENS');
+            }
+            for (const part of candidate?.content?.parts ?? []) {
               modelParts.push(part);
-              if (part.text) send(part.text);
+              if (!part.thought && part.text) send(part.text);
               if (part.functionCall?.name) {
                 calls.push({
                   name: part.functionCall.name,
@@ -193,49 +263,76 @@ export async function POST(request: Request) {
           }
 
           // No tool calls means this was the answer.
-          if (calls.length === 0) return;
+          if (calls.length === 0) {
+            answered = true;
+            break;
+          }
 
           contents.push({ role: 'model', parts: modelParts });
 
           // Independent lookups — run them together rather than serially.
-          const responses = await Promise.all(
+          const executed = await Promise.all(
             calls.map(async (call) => ({
-              functionResponse: {
-                name: call.name,
-                response: await execute(call.name, call.args),
-              },
+              call,
+              response: await execute(call.name, call.args),
             })),
           );
+
+          for (const { call, response } of executed) {
+            lookups.push({ name: call.name, args: call.args, result: response });
+          }
+
+          const responses = executed.map(({ call, response }) => ({
+            functionResponse: {
+              name: call.name,
+              response,
+            },
+          }));
 
           contents.push({ role: 'user', parts: responses as Part[] });
         }
 
-        // Out of rounds and still reaching for tools. Rather than apologising, ask
-        // once more with no tools available — it has plenty of retrieved context
-        // by now and just needs to be made to commit to an answer.
-        const forced = await genai().models.generateContentStream({
-          model: MODEL,
-          contents: flattenToolTurns(contents),
-          config: {
-            systemInstruction:
-              config.systemInstruction +
-              '\n\nYou have gathered enough. Answer now from what you have retrieved. ' +
-              'Do not request anything further.',
-            maxOutputTokens: MAX_OUTPUT_TOKENS,
-            temperature: 0.7,
-          },
-        });
+        if (!answered && !truncated) {
+          // Out of rounds or time and still reaching for tools. Ask once more
+          // with no tools available so it commits to an answer from what it has.
+          const forced = await genai().models.generateContentStream({
+            model: MODEL,
+            contents: flattenToolTurns(contents),
+            config: {
+              systemInstruction:
+                systemInstruction +
+                '\n\nYou have gathered enough. Answer now from what you have retrieved. ' +
+                'Do not request anything further.',
+              maxOutputTokens: MAX_OUTPUT_TOKENS,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            },
+          });
 
-        for await (const chunk of forced) {
-          for (const part of chunk.candidates?.[0]?.content?.parts ?? []) {
-            if (part.text) send(part.text);
+          for await (const chunk of forced) {
+            const candidate = chunk.candidates?.[0];
+            if (candidate?.finishReason === FinishReason.MAX_TOKENS) {
+              console.warn('[chat] forced answer finishReason=MAX_TOKENS');
+            }
+            for (const part of candidate?.content?.parts ?? []) {
+              if (!part.thought && part.text) send(part.text);
+            }
           }
+        }
+
+        if (fullReply.trim()) {
+          remember(fullReply, lookups);
         }
       } catch (error) {
         console.error('[chat] failed:', error);
-        // Headers are already sent, so the status cannot change; surface the
-        // failure in the body rather than truncating silently.
-        send('\n\n[The assistant hit an error and could not finish this answer.]');
+        if (sent === 0) {
+          send(
+            "Sorry — something broke on my end while putting that together. Try again in a moment, or email me at akshatg9636@gmail.com.",
+          );
+        } else {
+          // Headers are already sent, so the status cannot change; surface the
+          // failure in the body rather than truncating silently.
+          send('\n\n[The assistant hit an error and could not finish this answer.]');
+        }
       } finally {
         // Nothing streamed and nothing thrown. The forced pass answers with a
         // tool call it was no longer offered often enough to matter, and a round
@@ -254,12 +351,5 @@ export async function POST(request: Request) {
     },
   });
 
-  return new Response(readable, {
-    headers: {
-      ...headers,
-      'Content-Type': 'text/plain; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Accel-Buffering': 'no',
-    },
-  });
+  return new Response(readable, { headers: streamHeaders });
 }

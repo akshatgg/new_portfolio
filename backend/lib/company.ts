@@ -1,4 +1,5 @@
-import { MODEL, genai } from '@/lib/gemini';
+import { ThinkingLevel } from '@google/genai';
+import { ROUTER_MODEL, genai } from '@/lib/gemini';
 
 /**
  * Looks a company up on the web, so "why do you want to join us?" is answered
@@ -24,7 +25,8 @@ export async function researchCompany(company: string, hint: string): Promise<Co
   if (hit) return hit;
 
   const response = await genai().models.generateContent({
-    model: MODEL,
+    // The fast model: this only gathers facts, and the visitor is waiting on it.
+    model: ROUTER_MODEL,
     contents: [
       `Research the company "${company}".`,
       hint && `What the person asking said about it: ${hint}`,
@@ -41,7 +43,11 @@ export async function researchCompany(company: string, hint: string): Promise<Co
     ]
       .filter((line) => line !== '')
       .join('\n'),
-    config: { tools: [{ googleSearch: {} }], temperature: 0.2 },
+    config: {
+      tools: [{ googleSearch: {} }],
+      // A fact lookup; the thinking happens in the answer that uses it.
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+    },
   });
 
   const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
