@@ -6,6 +6,8 @@
      the panel that used to dock here now *is* the landing screen, and the résumé
      content it answers from lives in the sections below. -->
 <section class="hero">
+	<!-- The hero is the chat, so the page's one h1 is for screen readers and search engines. -->
+	<h1 class="sr-only">Akshat Gupta — Software Engineer, Backend, Full-Stack and AI</h1>
 	<Ask />
 </section>
 

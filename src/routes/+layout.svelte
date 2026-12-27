@@ -7,6 +7,7 @@
 	import { loadSlim } from '@tsparticles/slim';
 	import Main from '../components/Main.svelte';
 	import Icon from '@iconify/svelte';
+	import { seo, SITE_URL, jsonLdScript } from '$lib/seo.js';
 
 	let sections = [
 		{ name: 'Home', id: 'home' },
@@ -64,6 +65,40 @@
 		window.scrollTo({ top: 0, behavior: 'smooth' });
 	};
 </script>
+
+<svelte:head>
+	<title>{seo.title}</title>
+	<meta name="description" content={seo.description} />
+	<meta name="author" content="Akshat Gupta" />
+	<meta name="robots" content="index, follow, max-image-preview:large" />
+	<link rel="canonical" href={`${SITE_URL}/`} />
+	<meta name="theme-color" content="#050505" />
+	<link rel="apple-touch-icon" href="/favicon.png" />
+
+	<meta property="og:type" content="profile" />
+	<meta property="og:site_name" content="Akshat Gupta" />
+	<meta property="og:locale" content="en_IN" />
+	<meta property="og:url" content={`${SITE_URL}/`} />
+	<meta property="og:title" content={seo.title} />
+	<meta property="og:description" content={seo.description} />
+	<meta property="og:image" content={seo.image} />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content={seo.imageAlt} />
+	<meta property="profile:first_name" content="Akshat" />
+	<meta property="profile:last_name" content="Gupta" />
+	<meta property="profile:username" content="akshatgg" />
+
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:site" content={seo.twitter} />
+	<meta name="twitter:creator" content={seo.twitter} />
+	<meta name="twitter:title" content={seo.title} />
+	<meta name="twitter:description" content={seo.description} />
+	<meta name="twitter:image" content={seo.image} />
+	<meta name="twitter:image:alt" content={seo.imageAlt} />
+
+	{@html jsonLdScript}
+</svelte:head>
 
 <svelte:component this={ParticlesComponent} id="tsparticles" options={particlesConfig} />
 

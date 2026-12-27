@@ -18,31 +18,46 @@ IndexedDB: chat history
       │ POST /api/chat
       │ { messages: [...entire history...] }
       ▼
-                        validate → CORS → rate limit
+                        CORS → rate limit → validate
                                   │
                                   ▼
-                        ┌── agent loop (max 10 rounds) ──┐
-                        │                                │
-                        │   Gemini  ──────────────────────────▶ Gemini API
-                        │     │ wants a tool?             │
-                        │     ▼                           │
-                        │   search_confluence      ───────────▶ Confluence
-                        │   read_confluence_page   ───────────▶ (live)
-                        │   list_documents         ───────────▶
-                        │   research_company       ───────────▶ Google Search
-                        │   github tools           ───────────▶ GitHub API
-                        │     │                           │
-                        │     └── results back to Gemini ─┘
-                        └────────────────────────────────┘
+                     routeMessage + confluence.isReachable
+                     + buildSystemInstruction (in parallel)
                                   │
-      ◀─── text/plain stream ─────┘
+                   off_topic /    │ allowed
+                   attack         ▼
+                  ┌──────┐   ┌── agent loop (max 4 rounds / 20s) ──┐
+                  │refuse│   │                                     │
+                  └──────┘   │   Gemini ────────────────────────────────▶ Gemini API
+                      │      │     │ wants a tool?                 │
+                      │      │     ▼                               │
+                      │      │   confluence (when reachable) ───────────▶ Confluence
+                      │      │   research_company ──────────────────────▶ Google Search
+                      │      │   github tools ──────────────────────────▶ GitHub API
+                      │      │     │                               │
+                      │      │     └── results back to Gemini ─────┘
+                      │      │   remember(reply, lookups)          │
+                      │      └─────────────────────────────────────┘
+                      │                        │
+      ◀───────────────┴── text/plain stream ───┘
       │
    append turn to IndexedDB
 ```
 
-**This service is stateless.** It stores nothing. Conversation history lives in the
-browser's IndexedDB and is replayed on every request, which is why `/api/chat` takes the
-whole `messages` array rather than a session id.
+**This service is largely stateless.** Conversation history lives in the browser's
+IndexedDB and is replayed on every request, which is why `/api/chat` takes the whole
+`messages` array rather than a session id. To keep tool results available across turns,
+`lib/recall.ts` caches recent lookups in memory keyed by the SHA-256 of the exact
+assistant reply (30 min TTL, max 200 entries) and attaches them back onto matching
+assistant turns on follow-ups.
+
+Every request first passes through a fast gatekeeper (`lib/router.ts` on
+`GEMINI_ROUTER_MODEL`) that classifies the message into `about_me`, `interview`,
+`company`, `smalltalk`, `off_topic`, or `attack`, plus a depth (`quick` / `normal` /
+`deep`) and language. `off_topic` and `attack` return a fixed first-person refusal
+without calling the main model; `smalltalk` skips tools; `depth` sets the main model's
+thinking level (`LOW` / `MEDIUM` / `HIGH`). If the router fails or times out, it fails
+open to `about_me`.
 
 ## The tools
 
@@ -63,8 +78,13 @@ hidden repo reports as "not found". Secret-looking files (`.env`, keys, credenti
 `google-services.json`, …) are refused whatever repo they're in, and search qualifiers in
 a query are stripped so it can't reach outside the owner.
 
-Tool results are capped at 24k characters each, and the loop stops after 10 rounds — both
-bound latency and spend if the model fails to converge.
+Tool results are capped at 24k characters each. The loop stops after 4 rounds or 20
+seconds — whichever comes first — before forcing a final answer without tools. Output
+tokens are budgeted at 16,000 (since Gemini 3.x thinking tokens share that budget) while
+streamed prose stays within `MAX_CHARS_PER_REPLY - 500` so replies remain replayable.
+When Confluence is unreachable (`lib/confluence.ts` `isReachable()`), the three
+Confluence tools are omitted from the model's declarations rather than refused in the
+prompt.
 
 ## Setup
 
@@ -79,12 +99,14 @@ npm run dev              # http://localhost:4000
 | Variable | Required | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | yes | Gemini Developer API key ([AI Studio](https://aistudio.google.com/apikey)). |
-| `ATLASSIAN_EMAIL` | for live docs | The Atlassian account email — `akshatg9636@gmail.com`. |
-| `ATLASSIAN_API_TOKEN` | for live docs | [Create one here](https://id.atlassian.com/manage-profile/security/api-tokens). |
+| `ATLASSIAN_EMAIL` | no | The Atlassian account email — `akshatg9636@gmail.com`. Optional; falls back to `data/about-me.md` and `data/docs/`. |
+| `ATLASSIAN_API_TOKEN` | no | [Create one here](https://id.atlassian.com/manage-profile/security/api-tokens). |
 | `GITHUB_TOKEN` | for code search | Read-only token for `akshatgg` — fine-grained, Contents + Metadata read. Public repos work without it at 60 req/hour. |
 | `GITHUB_PRIVATE_REPOS` | no | Comma-separated private repos the chat may read, or `*`. Default: none. |
+| `PRIVATE_FACTS` | no | Private facts (such as pay) injected into the prompt at runtime so they are never committed to the repo. Literal `\n` becomes newlines. |
 | `ALLOWED_ORIGINS` | in production | Comma-separated origins permitted to call the API. Without it, only localhost. |
 | `GEMINI_MODEL` | no | Defaults to `gemini-3.8-flash`. |
+| `GEMINI_ROUTER_MODEL` | no | Gatekeeper model, defaults to `gemini-3.5-flash-lite`. |
 | `RATE_LIMIT_PER_MINUTE` | no | Per-IP cap, default 20. |
 | `CONFLUENCE_CACHE_TTL_MS` | no | Per-instance cache lifetime, default 15 min. |
 
@@ -92,18 +114,23 @@ npm run dev              # http://localhost:4000
 API token over Basic auth is enough, because this is one account reading its own space.
 Apps are only needed when third parties authorise an integration.
 
-If the Atlassian variables are missing the agent still runs: the PDFs in `data/docs/` are
-always in the prompt, and it is told not to call the Confluence tools.
+If the Atlassian variables are missing or Confluence is unreachable, the agent omits the
+Confluence tools and answers from `data/about-me.md` and the PDFs in `data/docs/`.
 
 ## API
 
 ### `GET /api/health`
 
-Exercises every dependency — Gemini config, the system prompt, a real Confluence call, and
-PDF extraction. Returns 503 if any fails. Never returns a credential.
+Exercises Gemini (`models.get` on `MODEL` and `ROUTER_MODEL`, cached 60 s with zero
+tokens spent and IP / `AIza…` masked in errors) and PDF extraction, and reports
+Confluence, GitHub, and knowledge status (`knowledgeBaseChars`,
+`privateFactsConfigured`). Confluence is optional, so `ok` requires `gemini.ok` and
+`documents.ok`; returns 503 if either fails. Never returns a credential.
 
 ```json
-{ "ok": true, "model": "gemini-3.8-flash", "mode": "live-confluence",
+{ "ok": true, "model": "gemini-3.8-flash", "routerModel": "gemini-3.5-flash-lite",
+  "mode": "live-confluence",
+  "gemini": { "ok": true },
   "confluence": { "ok": true, "pageCount": 10 },
   "documents": { "ok": true, "extractedChars": { "resume": 5278, "cv": 13060 } } }
 ```
@@ -155,8 +182,11 @@ Then append `{ role: 'assistant', content: answer }` to IndexedDB alongside the 
 | What | Where | Refresh |
 |---|---|---|
 | Confluence pages | `akshatg9636.atlassian.net`, space `~7120200844476cfa4946c3b51daf1ada4a318d` | Edit the page — live, no deploy |
+| Knowledge base | `data/about-me.md` — newest source, overrides older exports below when they disagree | Edit and redeploy |
+| Private facts | `PRIVATE_FACTS` env var (for sensitive items like pay) | Update env and redeploy |
 | The agent's memory | The nine PDFs in `data/docs/` — résumé, CV and the exported portfolio pages, listed in `lib/resume.ts`. All of them go into the system prompt. | Replace the file and redeploy |
 | Behaviour rules | `data/system-prompt.md` | Edit and redeploy |
+| Final self-check | `data/final-check.md`, placed after the documents so it is the last thing the model reads | Edit and redeploy |
 
 `data/system-prompt.md` also carries two standing corrections: don't quote a Mark AI fleet
 size, and don't describe the Android player as using a WebSocket. Both are stale résumé
@@ -182,6 +212,23 @@ accuracy and currency.
 
 Confluence responses are cached per serverless instance for 15 minutes, so a burst of
 questions hits Atlassian once, not once per message.
+
+## Eval
+
+A dependency-free evaluation runner lives at `scripts/eval.mjs` and reads test cases from
+`scripts/eval-cases.json`:
+
+```bash
+node --env-file=.env scripts/eval.mjs  # includes the pay cases, which read EVAL_PAY_* from .env
+npm run eval                        # against http://localhost:4000
+npm run eval -- fleet               # filter cases by name substring
+npm run eval -- --out results.json  # write full JSON report
+BASE_URL=https://... npm run eval   # against a deployed instance
+```
+
+Cases run 5 at a time with a 60 s timeout each and one automatic retry after `Retry-After`
+on HTTP 429. Patterns written as `"env:NAME"` (or cases with `requiresEnv`) read from
+`process.env.NAME` and report `SKIP` when unset. Exits `1` if any case fails.
 
 ## Rate limiting
 

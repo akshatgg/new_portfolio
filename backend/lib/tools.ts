@@ -122,6 +122,18 @@ export const declarations: FunctionDeclaration[] = [
   },
 ];
 
+const CONFLUENCE_TOOLS = new Set([
+  'list_documents',
+  'search_confluence',
+  'read_confluence_page',
+]);
+
+/** Leaves out Confluence tools when Confluence is down or unconfigured. */
+export function availableTools(options: { confluence: boolean }): FunctionDeclaration[] {
+  if (options.confluence) return declarations;
+  return declarations.filter((d) => !d.name || !CONFLUENCE_TOOLS.has(d.name));
+}
+
 /** Cap on characters returned to the model from any single tool call. */
 const MAX_TOOL_CHARS = 24_000;
 

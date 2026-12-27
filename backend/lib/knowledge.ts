@@ -26,24 +26,45 @@ function readData(file: string): string {
 }
 
 export async function buildSystemInstruction(): Promise<string> {
-  const parts = [
+  const today = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date());
+
+  const parts: string[] = [
     readData('system-prompt.md'),
+    '',
+    '## Today',
+    '',
+    `Today is ${today}.`,
+  ];
+
+  // The repo is public, so facts like pay live in the environment and never in a file.
+  const privateFacts = process.env.PRIVATE_FACTS?.trim();
+  if (privateFacts) {
+    parts.push('', '## Private facts', '', privateFacts.replace(/\\n/g, '\n'));
+  }
+
+  parts.push(
+    '',
+    '## My knowledge base',
+    '',
+    'This is the newest source, written in the third person but about me, and it wins whenever any document below disagrees.',
+    '',
+    readData('about-me.md'),
     '',
     '## My documents',
     '',
+    'These are older exports with more detail.',
+    '',
     await readAllDocs(),
-  ];
-
-  if (!isConfigured()) {
-    // No Atlassian credentials: the Confluence tools would fail on every call.
-    parts.push(
-      '',
-      '## Tool availability',
-      '',
-      'Confluence is not reachable in this deployment — do not call `list_documents`,',
-      '`search_confluence`, or `read_confluence_page`. Everything in it is in the documents above.',
-    );
-  }
+    '',
+    // Last on purpose. The rules at the top sit far above the question once the
+    // documents are in between, and claims that weren't true slipped through.
+    readData('final-check.md'),
+  );
 
   return parts.join('\n');
 }
@@ -54,5 +75,7 @@ export function knowledgeStatus() {
   return {
     mode: live ? 'live-confluence' : 'static-fallback',
     systemPromptChars: readData('system-prompt.md').length,
+    knowledgeBaseChars: readData('about-me.md').length,
+    privateFactsConfigured: Boolean(process.env.PRIVATE_FACTS?.trim()),
   };
 }
