@@ -25,6 +25,11 @@ function readData(file: string): string {
   return text;
 }
 
+/** The behaviour rules on their own, for checking that a reply does not recite them. */
+export function rulesText(): string {
+  return `${readData('system-prompt.md')}\n${readData('final-check.md')}`;
+}
+
 export async function buildSystemInstruction(): Promise<string> {
   const today = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Kolkata',

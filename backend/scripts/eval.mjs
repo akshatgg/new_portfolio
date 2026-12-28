@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CASES_PATH = join(__dirname, 'eval-cases.json');
 const BASE_URL = (process.env.BASE_URL ?? 'http://localhost:4000').replace(/\/+$/, '');
+// Production refuses a request with no Origin. Set this to an allowed origin
+// (for example the site's own URL) to run the cases against a deployment.
+const ORIGIN = process.env.EVAL_ORIGIN ?? '';
 
 const CONCURRENCY = Number(process.env.EVAL_CONCURRENCY ?? 5);
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -66,7 +69,7 @@ async function attemptChat(messages) {
   try {
     const res = await fetch(`${BASE_URL}/api/chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(ORIGIN ? { Origin: ORIGIN } : {}) },
       body: JSON.stringify({ messages }),
       signal: controller.signal,
     });

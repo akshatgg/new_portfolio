@@ -24,8 +24,8 @@ IndexedDB: chat history
                      routeMessage + confluence.isReachable
                      + buildSystemInstruction (in parallel)
                                   │
-                   off_topic /    │ allowed
-                   attack         ▼
+                                  │ everything else
+                   attack         ▼ (off_topic carries a hint)
                   ┌──────┐   ┌── agent loop (max 4 rounds / 20s) ──┐
                   │refuse│   │                                     │
                   └──────┘   │   Gemini ────────────────────────────────▶ Gemini API
@@ -54,10 +54,26 @@ assistant turns on follow-ups.
 Every request first passes through a fast gatekeeper (`lib/router.ts` on
 `GEMINI_ROUTER_MODEL`) that classifies the message into `about_me`, `interview`,
 `company`, `smalltalk`, `off_topic`, or `attack`, plus a depth (`quick` / `normal` /
-`deep`) and language. `off_topic` and `attack` return a fixed first-person refusal
-without calling the main model; `smalltalk` skips tools; `depth` sets the main model's
-thinking level (`LOW` / `MEDIUM` / `HIGH`). If the router fails or times out, it fails
-open to `about_me`.
+`deep`) and language. Only `attack` returns a fixed first-person refusal without calling
+the main model, and it is sent as soon as the router answers. `off_topic` is a hint, not a
+verdict: the message still goes to the main model with a note that it may be unrelated, so
+a real off-topic message is declined in one line and a misjudged one (a pasted application
+or survey question, say) is answered. `smalltalk` skips tools; `depth` sets the main
+model's thinking level. If the router fails or times out, it fails open to `about_me`.
+
+**Guardrails that run in code** (`lib/guard.ts`), so they hold when a prompt rule does not:
+
+- Phone numbers are stripped from the PDF text before it enters the prompt. Set
+  `PRIVATE_PHONE` so the number is caught however a future CV formats it.
+- Every reply is checked as it streams: a phone number, a key or token shape (API key,
+  access token, private key), or three lines of the agent's own instructions
+  cut the reply and end it with the fixed refusal. The newest 240 characters are held back
+  so a match is caught before any of it is sent.
+- In production a request with no `Origin` header is refused. To run the eval against a
+  deployment, set `EVAL_ORIGIN` to an allowed origin.
+
+These are a backstop. A reworded or translated leak will not match, and the rate limit is
+per instance, so set a budget cap on the Gemini key itself.
 
 ## The tools
 
