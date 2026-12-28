@@ -20,8 +20,11 @@ const DEV_FALLBACK = [
 const allowlist = configured.length > 0 ? configured : DEV_FALLBACK;
 
 export function isAllowedOrigin(origin: string | null): boolean {
-  // Same-origin and server-to-server calls send no Origin header at all.
-  if (!origin) return true;
+  // A browser always sends Origin on a cross-origin POST, and the site is the
+  // only intended caller. A request without one is a script, so in production
+  // it is turned away rather than allowed to spend the Gemini quota. Local dev
+  // keeps accepting it so curl and the eval runner work out of the box.
+  if (!origin) return process.env.NODE_ENV !== 'production';
   return allowlist.includes(origin);
 }
 

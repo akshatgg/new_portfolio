@@ -7,11 +7,12 @@ import {
 } from '@google/genai';
 import { MODEL, genai } from '@/lib/gemini';
 import { isReachable } from '@/lib/confluence';
-import { buildSystemInstruction } from '@/lib/knowledge';
+import { buildSystemInstruction, rulesText } from '@/lib/knowledge';
 import { corsHeaders, isAllowedOrigin } from '@/lib/cors';
+import { HOLDBACK_CHARS, createLeakWatch } from '@/lib/guard';
 import { clientKey, rateLimit } from '@/lib/ratelimit';
 import { recall, remember } from '@/lib/recall';
-import { refusal, routeMessage } from '@/lib/router';
+import { OFF_TOPIC_NOTE, attackRefusal, refusal, routeMessage } from '@/lib/router';
 import { availableTools, execute } from '@/lib/tools';
 
 // Node runtime: the tools read PDFs and the prompt from disk.
@@ -169,18 +170,27 @@ export async function POST(request: Request) {
     'X-Accel-Buffering': 'no',
   };
 
-  const [route, confluenceUp, systemInstruction] = await Promise.all([
-    routeMessage(parsed),
-    isReachable(),
-    buildSystemInstruction(),
-  ]);
+  // All three start together, but a refusal only needs the router: it should not
+  // sit behind nine PDFs being parsed on a cold instance.
+  const routing = routeMessage(parsed);
+  const context = Promise.all([isReachable(), buildSystemInstruction()]);
+  // If the request is refused, nobody awaits this; a failure must not surface as
+  // an unhandled rejection.
+  context.catch(() => {});
 
+  const route = await routing;
   console.log(`[router] ${route.scope}/${route.depth}`);
 
   const refused = refusal(route);
   if (refused !== null) {
     return new Response(refused, { status: 200, headers: streamHeaders });
   }
+
+  const [confluenceUp, knowledge] = await context;
+  // The router's off-topic guess is passed on as a hint; the main model decides.
+  const systemInstruction =
+    route.scope === 'off_topic' ? `${knowledge}\n\n${OFF_TOPIC_NOTE}` : knowledge;
+  const leakIn = createLeakWatch(rulesText());
 
   // Gemini calls the assistant turn "model"; attach any recalled tool lookups so
   // the model keeps context from prior turns without the client storing them.
@@ -211,7 +221,7 @@ export async function POST(request: Request) {
       let sent = 0;
       let fullReply = '';
       let truncated = false;
-      const send = (text: string) => {
+      const emit = (text: string) => {
         if (truncated || !text) return;
         const remaining = MAX_STREAM_CHARS - sent;
         if (remaining <= 0) {
@@ -223,6 +233,37 @@ export async function POST(request: Request) {
         fullReply += slice;
         controller.enqueue(encoder.encode(slice));
         if (text.length > remaining) truncated = true;
+      };
+
+      // Model text goes through `send`, which checks it before it leaves. The
+      // newest characters are held back so that a phone number, a credential or
+      // a line of the instructions is caught whole, before any of it is sent.
+      let held = '';
+      let blocked = false;
+      const send = (text: string) => {
+        if (blocked || truncated || !text) return;
+        held += text;
+        const leak = leakIn(fullReply.slice(-2 * HOLDBACK_CHARS) + held);
+        if (leak !== null) {
+          blocked = true;
+          held = '';
+          console.error(`[guard] reply cut: ${leak}`);
+          emit((sent > 0 ? '\n\n' : '') + attackRefusal(route.language));
+          return;
+        }
+        if (held.length > HOLDBACK_CHARS) {
+          let cut = held.length - HOLDBACK_CHARS;
+          // Never cut between the two halves of an emoji: each half alone is
+          // encoded as a replacement character.
+          const code = held.charCodeAt(cut);
+          if (code >= 0xdc00 && code <= 0xdfff) cut -= 1;
+          emit(held.slice(0, cut));
+          held = held.slice(cut);
+        }
+      };
+      const flush = () => {
+        if (!blocked && held) emit(held);
+        held = '';
       };
 
       const lookups: Array<{ name: string; args: unknown; result: unknown }> = [];
@@ -262,13 +303,15 @@ export async function POST(request: Request) {
             }
           }
 
-          // No tool calls means this was the answer.
-          if (calls.length === 0) {
+          // No tool calls means this was the answer. A cut reply is final too.
+          if (calls.length === 0 || blocked) {
             answered = true;
             break;
           }
 
           contents.push({ role: 'model', parts: modelParts });
+          // Names only, never arguments: enough to see why a reply was slow.
+          console.log(`[chat] round ${round + 1} tools: ${calls.map((c) => c.name).join(', ')}`);
 
           // Independent lookups — run them together rather than serially.
           const executed = await Promise.all(
@@ -319,21 +362,24 @@ export async function POST(request: Request) {
           }
         }
 
-        if (fullReply.trim()) {
+        flush();
+        if (fullReply.trim() && !blocked) {
           remember(fullReply, lookups);
         }
       } catch (error) {
         console.error('[chat] failed:', error);
+        flush();
         if (sent === 0) {
-          send(
+          emit(
             "Sorry — something broke on my end while putting that together. Try again in a moment, or email me at akshatg9636@gmail.com.",
           );
         } else {
           // Headers are already sent, so the status cannot change; surface the
           // failure in the body rather than truncating silently.
-          send('\n\n[The assistant hit an error and could not finish this answer.]');
+          emit('\n\n[The assistant hit an error and could not finish this answer.]');
         }
       } finally {
+        flush();
         // Nothing streamed and nothing thrown. The forced pass answers with a
         // tool call it was no longer offered often enough to matter, and a round
         // can return neither prose nor a call; both land here having sent zero
@@ -341,7 +387,7 @@ export async function POST(request: Request) {
         // rather than nothing.
         if (sent === 0) {
           console.error('[chat] produced no output');
-          send(
+          emit(
             "Sorry — I went looking for that and couldn't pull it together. Ask me " +
               'again, or narrow it down a little and I will answer straight.',
           );

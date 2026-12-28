@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { redactPhones } from '@/lib/guard';
 
 /**
  * Text extraction from the PDFs committed at data/docs/.
@@ -55,7 +56,9 @@ export async function readDoc(name: DocName): Promise<string> {
   const pdf = await getDocumentProxy(new Uint8Array(bytes));
   const { text } = await extractText(pdf, { mergePages: true });
 
-  const clean = (Array.isArray(text) ? text.join('\n') : text)
+  // My CV carries my phone number. The chat never gives it out, and the surest
+  // way to keep that true is for the model never to read it.
+  const clean = redactPhones(Array.isArray(text) ? text.join('\n') : text)
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
